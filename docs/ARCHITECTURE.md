@@ -22,6 +22,39 @@
 | Сервисы Vantra | не начато |
 | Пользовательский слой | не начато |
 
+## Путь загрузки EFI для x86-64
+
+Проверено по исходникам Haiku (`ebf0ff7`); в `kernel/` Vantra код загрузчика
+пока не входит, он лежит в Haiku upstream в `src/system/boot/platform/efi/`.
+
+1. Прошивка UEFI загружает EFI-приложение `haiku_loader.efi` (на FAT-разделе ESP
+   оно размещается как `EFI/BOOT/BOOTX64.EFI`, см. `build/jam/ImageRules`,
+   `BuildEfiSystemPartition` и `build/jam/images/AnybootImage`).
+2. Управление получает `_start` из
+   `src/system/boot/platform/efi/arch/x86_64/crt0-efi-x86_64.S`: сохраняет
+   `rcx`/`rdx` (handle образа и системную таблицу EFI), вызывает `_relocate`,
+   затем `efi_main`.
+3. `efi_main()` (`src/system/boot/platform/efi/start.cpp:233`) сохраняет
+   `kImage`, `kSystemTable`, `kBootServices`, `kRuntimeServices`, вызывает
+   конструкторы, инициализирует консоль, serial, CPU, ACPI, таймер и SMP, после
+   чего передаёт управление `main(&args)` (stage2 загрузчика).
+4. `platform_start_kernel()` (`start.cpp:177`) поднимает остальные CPU, берёт
+   `e_entry` загруженного ELF-образа ядра через `get_kernel_entry()`,
+   инициализирует MMU, переводит адреса в `kernel_args` в виртуальные,
+   выделяет стек ядра и вызывает `arch_start_kernel(kernelEntry)`.
+5. `arch_start_kernel()` (`arch/x86_64/arch_start.cpp:47`) читает карту памяти
+   EFI, строит таблицы страниц для работы после выхода из boot services, вызывает
+   `ExitBootServices` (в цикле, если карта памяти изменилась), затем
+   `arch_mmu_post_efi_setup()` и `smp_boot_other_cpus()`.
+6. `arch_enter_kernel()` (`arch/x86_64/entry.S`) загружает `CR3` (PML4 ядра),
+   загружает 64-битный GDT, переключается на сегменты ядра, ставит стек ядра,
+   очищает RFLAGS и вызывает точку входа ядра с `%rdi = &gKernelArgs`,
+   `%rsi = 0` (текущий CPU). Это соответствует `_start(kernel_args*, int)` в
+   `kernel/main.cpp:98`.
+
+Для запуска в QEMU нужна прошивка UEFI (OVMF) и EFI-загрузчик на ESP; без
+загрузчика один собранный образ ядра `kernel_x86_64` не загрузится.
+
 ## Почему так
 
 Так мы можем менять пользовательский слой, не трогая ядро, и обновлять ядро из Haiku, не ломая свой код. Чем тоньше системный интерфейс, тем проще это делать.
