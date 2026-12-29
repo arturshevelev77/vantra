@@ -92,12 +92,20 @@ rm -rf src/system/kernel
 ln -s /home/programmer/projects/vantra/kernel src/system/kernel
 ```
 
-### 5. Сборка ядра
+### 5. Настройка сборочного каталога с нашим kernel/ и сборка ядра
 
 ```sh
-cd "$BUILD_DIR/generated.x86_64"
+mkdir -p "$BUILD_DIR/generated.vantra"
+cd "$BUILD_DIR/generated.vantra"
+PATH="$BUILD_DIR/tools/bin:$PATH" \
+  "$BUILD_DIR/haiku-src/configure" \
+  --cross-tools-source "$BUILD_DIR/buildtools" \
+  --cross-tools-prefix \
+  "$BUILD_DIR/generated.x86_64/cross-tools-x86_64/bin/x86_64-unknown-haiku-"
+
 export PATH="$BUILD_DIR/tools/bin:$BUILD_DIR/buildtools/jam/bin.linuxx86:$PATH"
-jam -q -sHAIKU_OUTPUT_DIR="$BUILD_DIR/generated.x86_64" kernel_x86_64
+jam -q -sHAIKU_REVISION=hrev66666 kernel_x86_64
+# ядро: objects/haiku/x86_64/release/system/kernel/kernel_x86_64
 ```
 
 ### 6. Сборка образа и запуск в QEMU
@@ -106,11 +114,23 @@ jam -q -sHAIKU_OUTPUT_DIR="$BUILD_DIR/generated.x86_64" kernel_x86_64
 пакетов Haiku и места на диске):
 
 ```sh
-cd "$BUILD_DIR/generated.x86_64"
-jam -q @nightly-anyboot
-# образ: $BUILD_DIR/generated.x86_64/haiku-nightly-anyboot.iso
+cd "$BUILD_DIR/generated.vantra"
+jam -q -sHAIKU_REVISION=hrev66666 @nightly-anyboot
+# образ: $BUILD_DIR/generated.vantra/haiku-nightly-anyboot.iso
 cd /home/programmer/projects/vantra
-scripts/run-qemu.sh "$BUILD_DIR/generated.x86_64/haiku-nightly-anyboot.iso"
+scripts/run-qemu.sh "$BUILD_DIR/generated.vantra/haiku-nightly-anyboot.iso"
+```
+
+`HAIKU_REVISION` обязателен: shallow-клон Haiku без тегов, иначе Jam
+падает на `determine_haiku_revision`. Загрузка пакетов HaikuPorts идёт с
+`eu.hpkg.haiku-os.org` и иногда срывается по TLS — достаточно повторить
+`jam`. Если после повтора компиляция не находит заголовки из `*_devel`
+пакета, извлеките пакет вручную в каталог базового пакета:
+
+```sh
+cd "$BUILD_DIR/generated.vantra"
+./objects/linux/x86_64/release/tools/package/package extract \
+  -C build_packages/<порт>-<версия> download/<порт>_devel-<версия>.hpkg
 ```
 
 `scripts/run-qemu.sh` использует UEFI (OVMF) и q35; для headless-проверки

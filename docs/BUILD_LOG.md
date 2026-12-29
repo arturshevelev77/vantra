@@ -49,6 +49,44 @@ PATH=/mnt/sandbox_data/vantra-build/tools/bin:/mnt/sandbox_data/vantra-build/bui
 
 - Ядро Vantra собирается как штатное ядро Haiku x86-64 без правок `kernel/`
   и без изменений `docs/FORK_CHANGES.md`.
-- Для проверки загрузки в QEMU остаётся собрать загрузочный образ
-  (`@nightly-anyboot`) с этим ядром и запустить его через
-  `scripts/run-qemu.sh` (задача T-004).
+- Для проверки загрузки в QEMU загрузочный образ (`@nightly-anyboot`) с
+  этим ядром собран в T-004 (см. ниже).
+
+## 2026-12-29 — T-004, сборка anyboot-образа с ядром Vantra
+
+### Команда
+
+```sh
+cd /mnt/sandbox_data/vantra-build/generated.vantra
+PATH=/mnt/sandbox_data/vantra-build/tools/bin:/mnt/sandbox_data/vantra-build/buildtools/jam/bin.linuxx86:$PATH \
+  jam -q -sHAIKU_REVISION=hrev66666 \
+  -sHAIKU_OUTPUT_DIR=/mnt/sandbox_data/vantra-build/generated.vantra \
+  @nightly-anyboot
+```
+
+### Особенности сборки
+
+- `HAIKU_REVISION=hrev66666` нужен, потому что в shallow-клоне Haiku нет
+  тегов `hrev*` и `determine_haiku_revision` иначе завершается ошибкой.
+- Загрузка пакетов HaikuPorts с `eu.hpkg.haiku-os.org` дважды срывалась по
+  TLS (`GnuTLS: The TLS connection was non-properly terminated`); повторный
+  запуск `jam` докачивал пакеты.
+- После сбоя загрузки `*_devel`-пакета Jam иногда не извлекал его в
+  `build_packages/<порт>-<версия>`. Пришлось вручную выполнить
+  `objects/linux/x86_64/release/tools/package/package extract -C ...` для
+  `glu_devel` и `libwebp_devel` (порядок действий записан в `AGENTS.md`).
+
+### Результат
+
+- Код возврата: 0, `...updated 2561 target(s)...`.
+- Образ:
+  `/mnt/sandbox_data/vantra-build/generated.vantra/haiku-nightly-anyboot.iso`,
+  659 МиБ.
+- В `objects/haiku/x86_64/packaging/packages_build/regular/hpkg_-haiku.hpkg/contents/kernel_x86_64`
+  лежит ядро, собранное из `kernel/` Vantra (после `XRes`, SHA-256
+  `f259887d67af7f4650a813f395b1ac144c902bdf9179b47bcfd267602234bbd4`).
+- Запуск через `scripts/run-qemu.sh` с OVMF (UEFI), 2 ГБ RAM, 2 vCPU:
+  загрузчик `Haiku` стартует, загружает `kernel_x86_64` (адрес входа
+  `0xffffffff8006be50`), ядро инициализирует платформу и драйверы
+  (ATA/AHCI, PS/2, сеть `ipro1000`, USB, звук). За 45 секунд работы
+  падений ядра в serial-логе нет.
