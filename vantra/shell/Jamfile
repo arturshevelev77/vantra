@@ -1,0 +1,10 @@
+SubDir HAIKU_TOP vantra shell ;
+
+Application vantra-shell : shell.c : : ;
+
+# packagefs синтезирует /system сверху BFS, поэтому собственные файлы
+# кладём в non-packaged — он виден как /boot/system/non-packaged и
+# входит в PATH (data/system/boot/SetupEnvironment).
+AddFilesToHaikuImage system non-packaged bin : vantra-shell ;
+AddSymlinkToHaikuImage system non-packaged bin
+	: /boot/system/non-packaged/bin/vantra-shell : vshell ;

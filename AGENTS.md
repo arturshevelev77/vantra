@@ -108,13 +108,51 @@ jam -q -sHAIKU_REVISION=hrev66666 kernel_x86_64
 # ядро: objects/haiku/x86_64/release/system/kernel/kernel_x86_64
 ```
 
-### 6. Сборка образа и запуск в QEMU
+### 6. Подключение пользовательского слоя Vantra
 
-Полный anyboot-образ Haiku с нашим `kernel/` (требует скачивания готовых
-пакетов Haiku и места на диске):
+Пользовательский слой собирается теми же правилами Jam, что и остальной
+Haiku: каталог `vantra/` из репозитория подключается в дерево Haiku
+симлинком, а его `Jamfile` — через `UserBuildConfig` сборочного каталога:
+
+```sh
+ln -sfn /home/programmer/projects/vantra/vantra "$BUILD_DIR/haiku-src/vantra"
+cat > "$BUILD_DIR/generated.vantra/UserBuildConfig" <<'EOF'
+DeferredSubInclude HAIKU_TOP vantra ;
+EOF
+```
+
+`UserBuildConfig` читается до разбора корневого `Jamfile` и инициализации
+build features (в том числе заголовков GCC из `gcc_syslibs_devel`), поэтому
+обычный `SubInclude` там не подходит — компиляция падает на `stddef.h`.
+`DeferredSubInclude` откладывает включение до конца корневого `Jamfile`,
+когда каталоги уже настроены. Корневой `vantra/Jamfile` подключает
+компоненты через `SubInclude HAIKU_TOP vantra <имя> ;`.
+
+Важно: в образе с пакетами Haiku `packagefs` монтируется на `/boot/system`
+и показывает только пакеты и shine-through каталоги (`cache`,
+`non-packaged`, `packages`, `settings`, `var`). Файлы, добавленные через
+`AddFilesToHaikuImage system bin` или `system data ...`, в загруженной
+системе не видны. Собственные файлы пользовательского слоя кладём в
+`system non-packaged ...` (прежде всего `system non-packaged bin` — он
+входит в `PATH`) или в `home config ...`.
+
+Отдельный компонент можно собрать так:
 
 ```sh
 cd "$BUILD_DIR/generated.vantra"
+export PATH="$BUILD_DIR/tools/bin:$BUILD_DIR/buildtools/jam/bin.linuxx86:$PATH"
+jam -q -sHAIKU_REVISION=hrev66666 vantra-shell
+# бинарник: objects/haiku/x86_64/release/shell/vantra-shell
+```
+
+### 7. Сборка образа и запуск в QEMU
+
+Полный anyboot-образ Haiku с нашим `kernel/` и пользовательским слоем
+Vantra (требует скачивания готовых пакетов Haiku и места на диске):
+
+```sh
+cd "$BUILD_DIR/generated.vantra"
+export PATH="$BUILD_DIR/tools/bin:$BUILD_DIR/buildtools/jam/bin.linuxx86:$PATH"
 jam -q -sHAIKU_REVISION=hrev66666 @nightly-anyboot
 # образ: $BUILD_DIR/generated.vantra/haiku-nightly-anyboot.iso
 cd /home/programmer/projects/vantra

@@ -90,3 +90,39 @@ PATH=/mnt/sandbox_data/vantra-build/tools/bin:/mnt/sandbox_data/vantra-build/bui
   `0xffffffff8006be50`), ядро инициализирует платформу и драйверы
   (ATA/AHCI, PS/2, сеть `ipro1000`, USB, звук). За 45 секунд работы
   падений ядра в serial-логе нет.
+
+## 2026-12-29 — T-021, сборка `vantra-shell` и образа с пользовательским слоем
+
+### Интеграция слоя в сборочное дерево Haiku
+
+- Каталог `vantra/` подключён симлинком в `haiku-src/vantra`.
+- В `generated.vantra/UserBuildConfig` прописано
+  `DeferredSubInclude HAIKU_TOP vantra ;`; корневой `vantra/Jamfile`
+  подключает `vantra/shell`.
+- `vantra/shell/Jamfile` устанавливает `vantra-shell` и ссылку `vshell`
+  в `/boot/system/non-packaged/bin`. Это важно: в загруженном образе
+  `packagefs` монтируется поверх `/boot/system`, и файлы, установленные
+  напрямую в `/system/bin` через `AddFilesToHaikuImage`, не видны.
+  Каталог `system/non-packaged/bin` — shine-through и входит в `PATH`
+  из `SetupEnvironment`.
+
+### Команды
+
+```sh
+cd /mnt/sandbox_data/vantra-build/generated.vantra
+export PATH=/mnt/sandbox_data/vantra-build/tools/bin:/mnt/sandbox_data/vantra-build/buildtools/jam/bin.linuxx86:$PATH
+jam -q -sHAIKU_REVISION=hrev66666 vantra-shell
+jam -q -sHAIKU_REVISION=hrev66666 @nightly-anyboot
+```
+
+### Результат
+
+- `vantra-shell` собирается кросс-компилятором Haiku без предупреждений
+  (также проверена сборка `gcc -Wall -Wextra -Werror -std=c11 -O2` на
+  хосте). Бинарник: `objects/haiku/x86_64/release/shell/vantra-shell`,
+  ELF 64-bit x86-64, ~19 КБ.
+- Образ `haiku-nightly-anyboot.iso` (659 МиБ) собирается с ядром Vantra
+  и `vantra-shell` в `/boot/system/non-packaged/bin`.
+- В QEMU подтверждено, что после загрузки видны
+  `/boot/system/non-packaged/bin/vantra-shell` и `vshell`, оболочка
+  работает (подробности в `docs/BOOT_LOG.md`).

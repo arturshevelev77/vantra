@@ -5,10 +5,13 @@
 ## Текущее состояние
 
 - Ядро Haiku скопировано в `kernel/` (см. VENDOR.md).
-- Пользовательский слой ещё не написан.
+- Пользовательский слой начат: минимальная оболочка `vantra/shell/`
+  (`vantra-shell` и ссылка `vshell` в `/boot/system/non-packaged/bin`).
 - Ядро `kernel_x86_64` собирается через Jam с кросс-компилятором Haiku и
   загружается в QEMU с UEFI (OVMF) в составе anyboot-образа Haiku; см.
   `AGENTS.md`, `docs/BUILD_LOG.md` и `scripts/run-qemu.sh`.
+- Оболочка `vantra-shell` проверена в QEMU-образе: встроенные команды и
+  запуск внешних программ работают.
 
 ## Документация
 
