@@ -13,9 +13,108 @@
 7. Если задача не выполнима, пиши причину в TODO.md, а не меняй соседние файлы «заодно».
 8. Правки документации в docs/ делаются вместе с кодом, который они описывают.
 
-## Как собрать (заполнить после T-001)
+## Как собрать
 
-Пока не проверено. См. TODO.md, задача T-001.
+Проверено 2026-12-29 на Arch Linux x86_64 (T-001). Сборочные файлы лежат вне
+репозитория, в `/mnt/sandbox_data/vantra-build`; при другой раскладке меняйте
+`BUILD_DIR`. Само дерево Haiku нужно для заголовков, `build/jam`,
+`src/system/boot` и `src/libroot`; оно берётся из `/home/programmer/projects/haiku-kernel-base`
+на коммите `ebf0ff724d4ba69c3e15a16014430325eb391234`. `kernel/` Vantra
+подменяет `src/system/kernel` в рабочей копии Haiku (worktree в
+`$BUILD_DIR/haiku-src`), чтобы собиралось именно наше ядро.
+
+### 1. Инструменты
+
+Нужны `git`, `curl`, `bsdtar`, `make`, `gcc`/`g++`, `python3`. Системных
+`nasm` и `xorriso` может не быть — их можно поставить локально:
+
+```sh
+export BUILD_DIR=/mnt/sandbox_data/vantra-build
+mkdir -p "$BUILD_DIR/tools/bin"
+
+# nasm (нужен configure для проверки ассемблера)
+cd "$BUILD_DIR/tools"
+curl -fsSL -o nasm.tar.gz https://www.nasm.us/pub/nasm/releasebuilds/3.02/nasm-3.02.tar.gz
+tar -xzf nasm.tar.gz && cd nasm-3.02
+./configure --prefix="$BUILD_DIR/tools/nasm" && make -j"$(nproc)" && make install
+ln -sf "$BUILD_DIR/tools/nasm/bin/nasm" "$BUILD_DIR/tools/bin/nasm"
+
+# xorriso + libburn/libisofs/libisoburn (нужен для сборки anyboot ISO)
+mkdir -p "$BUILD_DIR/tools/pkgs" "$BUILD_DIR/tools/root"
+cd "$BUILD_DIR/tools/pkgs"
+for f in libburn-1.5.8-1-x86_64.pkg.tar.zst \
+         libisofs-1.5.8.2-2-x86_64.pkg.tar.zst \
+         libisoburn-1.5.8.2-1-x86_64.pkg.tar.zst; do
+    curl -fsSL -o "$f" "https://geo.mirror.pkgbuild.com/extra/os/x86_64/$f"
+    bsdtar -xf "$f" -C "$BUILD_DIR/tools/root"
+done
+cat > "$BUILD_DIR/tools/bin/xorriso" <<EOF
+#!/bin/sh
+LD_LIBRARY_PATH=$BUILD_DIR/tools/root/usr/lib\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH} \\
+    exec $BUILD_DIR/tools/root/usr/bin/xorriso "\$@"
+EOF
+chmod +x "$BUILD_DIR/tools/bin/xorriso"
+export PATH="$BUILD_DIR/tools/bin:$PATH"
+```
+
+### 2. Buildtools и jam
+
+```sh
+cd "$BUILD_DIR"
+git clone https://github.com/haiku/buildtools buildtools
+cd buildtools/jam
+make
+# собранный jam: $BUILD_DIR/buildtools/jam/bin.linuxx86/jam
+```
+
+### 3. Кросс-компилятор (один раз)
+
+```sh
+mkdir -p "$BUILD_DIR/generated.x86_64"
+cd "$BUILD_DIR/generated.x86_64"
+PATH="$BUILD_DIR/tools/bin:$PATH" \
+  /home/programmer/projects/haiku-kernel-base/configure \
+  --cross-tools-source "$BUILD_DIR/buildtools" \
+  --build-cross-tools x86_64 -j"$(nproc)"
+# результат: $BUILD_DIR/generated.x86_64/cross-tools-x86_64/bin/x86_64-unknown-haiku-gcc
+```
+
+Этап долгий (GCC 15.3 для Haiku собирается минуты 20–40). Лог удобно
+перенаправлять в файл: `> "$BUILD_DIR/cross-tools.log" 2>&1`.
+
+### 4. Рабочая копия Haiku с нашим kernel/
+
+```sh
+cd /home/programmer/projects/haiku-kernel-base
+git worktree add --detach "$BUILD_DIR/haiku-src" HEAD
+cd "$BUILD_DIR/haiku-src"
+rm -rf src/system/kernel
+ln -s /home/programmer/projects/vantra/kernel src/system/kernel
+```
+
+### 5. Сборка ядра
+
+```sh
+cd "$BUILD_DIR/generated.x86_64"
+export PATH="$BUILD_DIR/tools/bin:$BUILD_DIR/buildtools/jam/bin.linuxx86:$PATH"
+jam -q -sHAIKU_OUTPUT_DIR="$BUILD_DIR/generated.x86_64" kernel_x86_64
+```
+
+### 6. Сборка образа и запуск в QEMU
+
+Полный anyboot-образ Haiku с нашим `kernel/` (требует скачивания готовых
+пакетов Haiku и места на диске):
+
+```sh
+cd "$BUILD_DIR/generated.x86_64"
+jam -q @nightly-anyboot
+# образ: $BUILD_DIR/generated.x86_64/haiku-nightly-anyboot.iso
+cd /home/programmer/projects/vantra
+scripts/run-qemu.sh "$BUILD_DIR/generated.x86_64/haiku-nightly-anyboot.iso"
+```
+
+`scripts/run-qemu.sh` использует UEFI (OVMF) и q35; для headless-проверки
+`VANTRA_QEMU_DISPLAY=none VANTRA_QEMU_TIMEOUT=60 scripts/run-qemu.sh ...`.
 
 ## Где что править
 
