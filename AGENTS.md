@@ -86,7 +86,7 @@ PATH="$BUILD_DIR/tools/bin:$PATH" \
 
 ```sh
 cd /home/programmer/projects/haiku-kernel-base
-git worktree add --detach "$BUILD_DIR/haiku-src" HEAD
+git worktree add --detach "$BUILD_DIR/haiku-src" ebf0ff724d4ba69c3e15a16014430325eb391234
 cd "$BUILD_DIR/haiku-src"
 rm -rf src/system/kernel
 ln -s /home/programmer/projects/vantra/kernel src/system/kernel

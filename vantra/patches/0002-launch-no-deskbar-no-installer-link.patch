@@ -1,0 +1,33 @@
+diff --git a/data/launch/user b/data/launch/user
+index d15a4d19..44455467 100644
+--- a/data/launch/user
++++ b/data/launch/user
+@@ -12,10 +12,6 @@ target desktop {
+ 		on initial_volumes_mounted
+ 	}
+ 
+-	service x-vnd.Be-TSKB {
+-		launch /system/Deskbar
+-		on initial_volumes_mounted
+-	}
+ 
+ 	job x-vnd.Haiku-LaunchBox {
+ 		launch /system/apps/LaunchBox
+@@ -49,17 +45,8 @@ target desktop {
+ 	job first-login {
+ 		launch /bin/sh /system/boot/PostInstallScript "first login" ~/config/settings/first_login /boot/system/boot/first-login
+ 		if file_exists ~/config/settings/first_login
+-		requires x-vnd.Be-TSKB
+ 	}
+ 
+-	job create-installer-link {
+-		# When run from a read-only medium a.k.a. live desktop
+-		if {
+-			read_only
+-			file_exists /boot/system/apps/Installer
+-		}
+-		launch /bin/ln -sf /boot/system/apps/Installer ~/Desktop/Installer
+-	}
+ }
+ 
+ target first_boot {

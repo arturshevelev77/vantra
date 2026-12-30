@@ -1,0 +1,12 @@
+SubDir HAIKU_TOP vantra brand ;
+
+# Логотип Vantra в системе: /boot/system/non-packaged/data/vantra/
+# (читают About и меню). Копии нужны, потому что AddFilesToHaikuImage
+# принимает цели сборки, а не исходные файлы.
+Copy vantra-logo.svg : logo.svg ;
+Copy vantra-logo.png : logo.png ;
+Copy vantra-logo-32.png : logo-32.png ;
+
+AddFilesToHaikuImage system non-packaged data vantra : vantra-logo.svg : logo.svg ;
+AddFilesToHaikuImage system non-packaged data vantra : vantra-logo.png : logo.png ;
+AddFilesToHaikuImage system non-packaged data vantra : vantra-logo-32.png : logo-32.png ;

@@ -1,0 +1,49 @@
+diff --git a/build/jam/packages/HaikuExtras b/build/jam/packages/HaikuExtras
+index c950dce6..7f7e40ec 100644
+--- a/build/jam/packages/HaikuExtras
++++ b/build/jam/packages/HaikuExtras
+@@ -26,7 +26,8 @@ AddFilesToPackage add-ons kernel partitioning_systems :
+ 
+ ## Visual Oddities
+ 
+-# MacDecorator WinDecorator need improved stack and tile support
++# Vantra (T-055): MacDecorator ships now (see Decorators below);
++# WinDecorator still needs improved stack and tile support.
+ 
+ # Control Looks
+ AddFilesToPackage add-ons control_look :
+@@ -35,9 +36,12 @@ AddFilesToPackage add-ons control_look :
+ 	;
+ 
+ # Decorators
++# Vantra (T-055): MacDecorator ships too; it already sits on SATDecorator.
++# WinDecorator still lacks stack-and-tile support and stays out.
+ AddFilesToPackage add-ons decorators :
+ 	BeDecorator
+ 	FlatDecorator
++	MacDecorator
+ 	;
+ 
+ 
+diff --git a/src/servers/app/decorator/DecorManager.cpp b/src/servers/app/decorator/DecorManager.cpp
+index 15df13c1..8a57b141 100644
+--- a/src/servers/app/decorator/DecorManager.cpp
++++ b/src/servers/app/decorator/DecorManager.cpp
+@@ -120,6 +120,17 @@ DecorManager::DecorManager()
+ 	fCurrentDecorPath("Default")
+ {
+ 	_LoadSettingsFromDisk();
++
++	// Vantra: default to MacDecorator (T-055): without a saved setting use the Mac OS 8 style
++	// decorator add-on instead of the built-in SATDecorator.
++	if (fCurrentDecor == &fDefaultDecor) {
++		status_t error = B_OK;
++		DecorAddOn* decor = _LoadDecor("/boot/system/add-ons/decorators/MacDecorator", error);
++		if (decor != NULL) {
++			fCurrentDecor = decor;
++			fCurrentDecorPath = "/boot/system/add-ons/decorators/MacDecorator";
++		}
++	}
+ }
+ 
+ 
