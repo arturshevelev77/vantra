@@ -12,9 +12,14 @@ import os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-OUTER = [(0, 0), (0, 17), (4, 13), (7, 20), (10, 19), (7, 12), (12, 12)]
-INNER = [(1.8, 3.2), (1.8, 13.2), (4.8, 10.8), (7.4, 16.6), (8.4, 16.1),
-         (5.8, 10.6), (9.6, 10.6)]
+# Design units are in Haiku's 32-unit cursor space (rendered into 22 px),
+# so the arrow is scaled by 32/22 to fill the cursor box.
+K = 32.0 / 22.0 * 0.95
+_OUTER = [(0, 0), (0, 17), (4, 13), (7, 20), (10, 19), (7, 12), (12, 12)]
+_INNER = [(1.8, 3.2), (1.8, 13.2), (4.8, 10.8), (7.4, 16.6), (8.4, 16.1),
+          (5.8, 10.6), (9.6, 10.6)]
+OUTER = [(round(x * K * 2) / 2, round(y * K * 2) / 2) for x, y in _OUTER]
+INNER = [(round(x * K * 2) / 2, round(y * K * 2) / 2) for x, y in _INNER]
 
 PATH_FLAG_CLOSED = 2
 PATH_FLAG_NO_CURVES = 8

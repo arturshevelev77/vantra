@@ -1,0 +1,5 @@
+SubDir HAIKU_TOP vantra wallpaper ;
+
+# Обои Vantra. Источник и лицензия файла не проверены, см. docs/DESIGN.md.
+Copy vantra-wallpaper.jpg : wallpaper.jpg ;
+AddFilesToHaikuImage system non-packaged data wallpaper : vantra-wallpaper.jpg : vantra.jpg ;

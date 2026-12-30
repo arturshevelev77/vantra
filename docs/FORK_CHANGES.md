@@ -15,3 +15,14 @@
   Скрипт запускать перед сборкой `app_server`. Идемпотентен.
 - Остальные стандартные курсоры (текст, ресайз, копирование) не меняются.
 - Ядро (`kernel/`) не затронуто.
+
+## data/launch/user: вход в систему (T-047, T-051)
+
+- Файл: `data/launch/user` в дереве Haiku (сборочная копия).
+- Убрано: служба Deskbar (правая панель Haiku), задание
+  `create-installer-link` (ярлык «Installer» на рабочем столе),
+  зависимость `first-login` от Deskbar (без неё задание не запускалось бы).
+- Меню Vantra (`vantra/menubar`) запускается через `boot/launch` ярлык.
+- Применяется: `scripts/patch_haiku_launch.py <haiku>/data/launch/user`.
+- Курсор по умолчанию: масштаб геометрии под 32-единичное пространство
+  Haiku (видимый размер ~22 px), см. `vantra/brand/cursor/gen_pointer.py`.

@@ -26,6 +26,7 @@ static const char* kAboutPath = "/boot/system/non-packaged/bin/vantra-about";
 
 enum {
 	kMsgAboutVantra = 'abvn',
+	kMsgTerminal = 'trmn',
 	kMsgUpdateClock = 'updc'
 };
 
@@ -51,6 +52,11 @@ public:
 			new BMessage(kMsgAboutVantra)));
 		vantraMenu->AddSeparatorItem();
 		menuBar->AddItem(vantraMenu);
+
+		BMenu* programsMenu = new BMenu("Programs");
+		programsMenu->AddItem(new BMenuItem("Terminal",
+			new BMessage(kMsgTerminal)));
+		menuBar->AddItem(programsMenu);
 
 		AddChild(menuBar);
 
@@ -79,6 +85,9 @@ public:
 			case kMsgUpdateClock:
 				UpdateClock();
 				break;
+			case kMsgTerminal:
+				LaunchSignature("application/x-vnd.Haiku-Terminal");
+				break;
 			default:
 				BWindow::MessageReceived(message);
 		}
@@ -95,6 +104,11 @@ private:
 		char text[16];
 		strftime(text, sizeof(text), "%H:%M", &local);
 		fClock->SetText(text);
+	}
+
+	void LaunchSignature(const char* signature)
+	{
+		be_roster->Launch(signature);
 	}
 
 	void LaunchAbout()
