@@ -50,7 +50,7 @@
 ## Фаза 6. Меню, About и образ
 
 - [ ] T-046 (C) Проверить, какие данные памяти и списка программ доступны через ABI (system_info, team_info); описать в docs/SYSTEM_INTERFACE.md
-- [ ] T-047 (O) Menu Bar: меню логотипа вместо значка Apple, первый пункт «About Vantra…», разделитель, список программ (по мере появления). См. docs/DESIGN.md, раздел Menu Bar
+- [x] T-047 (O) Menu Bar: меню логотипа вместо значка Apple, первый пункт «About Vantra…», разделитель, список программ (по мере появления). См. docs/DESIGN.md, раздел Menu Bar
 - [x] T-048 (O) About This Computer как отдельная программа vantra/about/ по docs/DESIGN.md: без значка и текста Apple, со строкой атрибуции Haiku (MIT)
 - [ ] T-049 (O) Терминал как отдельная программа vantra/terminal/ (решение «свой или Haiku Terminal» — в T-040); vantra-shell остаётся утилитой без UI
 - [ ] T-050 (O) Включить логотип (vantra/brand) в образ: иконки приложений, загрузочный экран (проверка), пересборка anyboot и проверка в QEMU
