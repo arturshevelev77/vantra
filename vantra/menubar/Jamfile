@@ -5,3 +5,7 @@ Application vantra-menubar :
 	: be ;
 
 AddFilesToHaikuImage system non-packaged bin : vantra-menubar ;
+
+# Запуск при входе: ярлык в каталоге автозапуска Haiku.
+AddSymlinkToHaikuImage home config settings boot launch
+	: /boot/system/non-packaged/bin/vantra-menubar : vantra-menubar ;
