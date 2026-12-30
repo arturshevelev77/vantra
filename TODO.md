@@ -71,7 +71,7 @@
 Новые задачи:
 - [ ] T-059 (O) About: «свободно» считать через free_memory, а не max_pages − used_pages (см. docs/SYSTEM_INTERFACE.md, T-046); сначала проверить, как считается free_memory в kernel/vm/vm_page.cpp
 - [ ] T-060 (O) About: полоса занятости по программам из сумм ram_size областей (get_next_area_info), учесть общие области; после T-046
-- [ ] T-061 (C) Решить, что делать с area_count и argc в fill_team_info (kernel/team.cpp): area_count закомментирован, argc всегда 1. Либо обход в Vantra, либо патч в kernel/ с записью в docs/FORK_CHANGES.md
+- [x] T-061 (C) Решить, что делать с area_count и argc в fill_team_info (kernel/team.cpp): area_count закомментирован, argc всегда 1. Либо обход в Vantra, либо патч в kernel/ с записью в docs/FORK_CHANGES.md
 - [ ] T-062 (C) Патчи в дереве Haiku через scripts/patch_*.py хрупкие: оценить переход на серию патчей в vantra/patches/ и записать решение в docs/DESIGN.md
 - [ ] T-063 (O) Проверить, что scripts/patch_*.py падают с ошибкой, если строка-якорь не найдена, и что повторный запуск не портит файл
 - [ ] T-064 (C) Владельцы задач: T-003, T-010, T-011, T-012 переведены с (C) на (O) без записи причины. Зафиксировать решение в docs/TASKS.md или вернуть владельца

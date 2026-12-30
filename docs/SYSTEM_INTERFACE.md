@@ -117,8 +117,14 @@ libbe, если решим вендорить kits Haiku; они всё равн
   `kernel/team.cpp:2692`.
 - Заполняются: `team`, `thread_count`, `image_count`, `uid`, `gid`, `args`,
   `real_uid`, `real_gid`, `group_id`, `session_id`, `parent`, `name`, `start_time`.
-- Не заполняются: `area_count` (строка `kernel/team.cpp:2709` закомментирована).
-  Не использовать. Поле `argc` всегда равно 1 (`kernel/team.cpp`, рядом с `args`).
+- Не заполняются: `area_count` (строка `kernel/team.cpp:2709` закомментирована,
+  в upstream Haiku та же строка на коммите ebf0ff7). Поле всегда 0.
+- `argc` всегда 1 (`kernel/team.cpp:2716`), `args` обрезается до 64 байт.
+  Число аргументов и их разбор через `team_info` не получить.
+- Решение (T-061): патч в `kernel/` не делаем. Ни Vantra, ни libroot/apps Haiku
+  эти поля не читают (проверено grep по `vantra/`, `scripts/`, `src/system/libroot`,
+  `src/apps`, `src/bin`). Число областей считать через `get_next_area_info()`
+  (см. ниже), число аргументов в Vantra не использовать.
 
 ### Память одной программы
 
