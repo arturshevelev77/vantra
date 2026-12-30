@@ -44,3 +44,16 @@
 - Как применяется: `scripts/patch_haiku_mac_decorator.py <haiku-src>`.
   Идемпотентен; запускать перед сборкой образа.
 - Ядро (`kernel/`) не затронуто.
+
+## Канонические патчи (T-062)
+
+Все изменения в дереве Haiku ниже лежат в `vantra/patches/` и снимаются с базы
+ebf0ff724d4ba69c3e15a16014430325eb391234. Проверено: накладываются на чистую базу
+(`git apply --check`) и распознаются как применённые (`git apply -R --check`).
+
+- `0001-app_server-vantra-default-pointer.patch` — курсор по умолчанию (T-051), `src/servers/app/CursorData.cpp`.
+- `0002-launch-no-deskbar-no-installer-link.patch` — вход без Deskbar и ссылки Installer (T-047, T-051), `data/launch/user`.
+- `0003-mac-decorator-default.patch` — MacDecorator по умолчанию (T-055), `build/jam/packages/HaikuExtras`, `src/servers/app/decorator/DecorManager.cpp`.
+
+Скрипты `scripts/patch_*.py` пока оставлены: `check-vantra.sh` на них опирается.
+Удалить их можно после перевода проверок на патчи.
