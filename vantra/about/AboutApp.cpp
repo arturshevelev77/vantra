@@ -21,12 +21,12 @@ public:
 		: BView(frame, "AboutView", B_FOLLOW_ALL, B_WILL_DRAW),
 		  fBannerBitmap(NULL)
 	{
-		// Try loading logo.png from standard directory or relative path if possible
-		// E.g., /boot/system/non-packaged/data/vantra/logo.png or similar
-		// BTranslationUtils::GetBitmap("image/png", "logo.png")
-		fBannerBitmap = BTranslationUtils::GetBitmap(B_TRANSLATOR_BITMAP, "/boot/system/non-packaged/data/vantra/logo.png");
+		// Логотип ставит vantra/brand/Jamfile (T-050)
+		fBannerBitmap = BTranslationUtils::GetBitmapFile(
+			"/boot/system/non-packaged/data/vantra/logo.png");
 		if (fBannerBitmap == NULL) {
-			fBannerBitmap = BTranslationUtils::GetBitmap("/boot/home/config/non-packaged/data/vantra/logo.png");
+			fBannerBitmap = BTranslationUtils::GetBitmapFile(
+				"/boot/home/config/non-packaged/data/vantra/logo.png");
 		}
 	}
 
@@ -48,13 +48,12 @@ public:
 
 		// Draw logo on banner if available, otherwise draw colored brand bars
 		if (fBannerBitmap != NULL) {
-			BRrect src(fBannerBitmap->Bounds());
+			BRect src(fBannerBitmap->Bounds());
 			BRect dst(15, 10, 75, 80);
 			DrawBitmap(fBannerBitmap, src, dst);
 		} else {
 			// Draw simple multi-colored Vantra brand bars as fallback
 			float x = 15;
-			float w = 8;
 			float colors[6][3] = {
 				{119, 188, 31},  // Green
 				{246, 208, 0},   // Yellow
