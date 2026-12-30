@@ -1,0 +1,13 @@
+SubDir HAIKU_TOP vantra about ;
+
+Application vantra-about :
+	AboutApp.cpp
+	: be tracker translation
+	: ;
+
+# Ресурсы окна About: баннер (фото из обоев) и монохромный логотип.
+Copy vantra-about-banner.png : about-banner.png ;
+Copy vantra-logo-mono-white.png : logo-mono-white.png ;
+AddFilesToHaikuImage system non-packaged bin : vantra-about ;
+AddFilesToHaikuImage system non-packaged data vantra : vantra-about-banner.png : about-banner.png ;
+AddFilesToHaikuImage system non-packaged data vantra : vantra-logo-mono-white.png : logo-mono-white.png ;

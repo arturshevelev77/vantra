@@ -63,7 +63,7 @@
 | port.cpp | Порты IPC | ошибки отправки и получения |
 | events/ | События и уведомления | пропущенные события |
 | listeners.cpp, UserEvent.cpp, UserTimer.cpp | Подписки и таймеры для пользователя | таймер срабатывает не вовремя |
-| posix/ | Слой совместимости с POSIX (пока только Jamfile) | нужен для портирования программ, см. TASKS.md |
+| posix/ | Слой совместимости с POSIX (realtime_sem.cpp, xsi_message_queue.cpp, xsi_semaphore.cpp, Jamfile) | нужен для портирования программ, см. TASKS.md |
 
 ### Устройства
 
@@ -80,13 +80,13 @@
 
 | Путь | Назначение | Типовой баг или дополнение |
 |---|---|---|
-| arch/x86/ | Код для x86 (32-бит) | ошибки на x86 |
+| arch/x86/ | Код для x86: подкаталоги 32/ и 64/ (64/ — 64-битная часть, целевая для Vantra) | ошибки на x86 |
 | arch/arm64/, arch/riscv64/, arch/arm/, arch/m68k/, arch/mips/, arch/ppc/, arch/sparc/, arch/generic/ | Код для других архитектур | для Vantra пока не нужны, не трогать |
-| platform/efi/ | Загрузка через UEFI | система не стартует на UEFI-железе |
+| platform/efi/ | Платформенный код ядра для UEFI (сам загрузчик — src/system/boot/platform/efi/, вне kernel/) | система не стартует на UEFI-железе |
 | platform/bios_ia32/ | Загрузка через BIOS (32-бит) | старое железо, не первый приоритет |
 | platform/openfirmware/, platform/u-boot/, platform/pxe_ia32/, platform/apple_m68k/, platform/atari_m68k/ | Загрузка на другом железе | для Vantra пока не нужны |
 
-Для Vantra целевая архитектура — x86-64 через EFI. Проверить в кодовой базе, что путь x86-64 работает.
+Для Vantra целевая архитектура — x86-64 через EFI. Код: kernel/arch/x86/64/ и src/system/boot/platform/efi/. Путь проверен в T-003, см. docs/ARCHITECTURE.md.
 
 ### Библиотеки ядра
 

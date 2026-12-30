@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1080" width="1000" height="1080" fill="none">
+  <!-- Vantra mascot logo: rainbow-striped arrow with a star cutout. -->
+  <defs>
+    <mask id="cutout-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="1080">
+      <rect x="0" y="0" width="1000" height="1080" fill="#000000" />
+
+      <path d="
+        M 472 108
+        C 484 76, 516 76, 528 108
+        L 838 824
+        C 851 855, 823 885, 794 868
+        L 500 704
+        L 206 868
+        C 177 885, 149 855, 162 824
+        Z
+      " fill="#FFFFFF" />
+
+      <path d="
+        M 500 330
+        L 368 552
+        L 434 545
+        L 304 744
+        L 435 660
+        L 435 760
+        L 565 760
+        L 565 660
+        L 696 744
+        L 566 545
+        L 632 552
+        Z
+      " fill="#000000" />
+    </mask>
+  </defs>
+
+  <g mask="url(#cutout-mask)">
+    <rect x="0" y="0" width="1000" height="225" fill="#77BC1F" />
+    <rect x="0" y="225" width="1000" height="165" fill="#F6D000" />
+    <rect x="0" y="390" width="1000" height="155" fill="#F3831B" />
+    <rect x="0" y="545" width="1000" height="175" fill="#E13222" />
+    <rect x="0" y="720" width="1000" height="110" fill="#8C2D8C" />
+    <rect x="0" y="830" width="1000" height="250" fill="#1E88C7" />
+  </g>
+</svg>
