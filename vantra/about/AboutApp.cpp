@@ -1,139 +1,139 @@
 /*
  * Copyright 2026 Vantra Project. All rights reserved.
  * Distributed under the terms of the MIT license.
+ *
+ * "About Vantra" window. Layout follows the classic System 8 About dialog:
+ * a photo banner with the name and a monochrome mark, then the memory
+ * figures and a footer. The logo and banner are installed by about/Jamfile.
  */
 
 #include <Application.h>
-#include <Window.h>
-#include <View.h>
-#include <StringView.h>
 #include <Bitmap.h>
-#include <TranslationUtils.h>
-#include <OS.h>
-#include <Path.h>
-#include <FindDirectory.h>
 #include <Font.h>
+#include <OS.h>
+#include <TranslationUtils.h>
+#include <View.h>
+#include <Window.h>
+
 #include <stdio.h>
+
+static const char* kBannerPath = "/boot/system/non-packaged/data/vantra/vantra-about-banner.png";
+static const char* kLogoPath = "/boot/system/non-packaged/data/vantra/vantra-logo-mono-white.png";
+
+static const float kWidth = 480;
+static const float kHeight = 340;
+static const float kBannerHeight = 120;
+
 
 class AboutView : public BView {
 public:
 	AboutView(BRect frame)
 		: BView(frame, "AboutView", B_FOLLOW_ALL, B_WILL_DRAW),
-		  fBannerBitmap(NULL)
+		  fBanner(NULL),
+		  fLogo(NULL)
 	{
-		// Логотип ставит vantra/brand/Jamfile (T-050)
-		fBannerBitmap = BTranslationUtils::GetBitmapFile(
-			"/boot/system/non-packaged/data/vantra/logo.png");
-		if (fBannerBitmap == NULL) {
-			fBannerBitmap = BTranslationUtils::GetBitmapFile(
-				"/boot/home/config/non-packaged/data/vantra/logo.png");
+		fBanner = BTranslationUtils::GetBitmapFile(kBannerPath);
+		fLogo = BTranslationUtils::GetBitmapFile(kLogoPath);
+
+		system_info info;
+		if (get_system_info(&info) == B_OK) {
+			fMemoryMB = (double)info.max_pages * B_PAGE_SIZE / (1024.0 * 1024.0);
+			fFreeMB = (double)(info.max_pages - info.used_pages) * B_PAGE_SIZE
+				/ (1024.0 * 1024.0);
 		}
 	}
 
 	virtual ~AboutView()
 	{
-		delete fBannerBitmap;
+		delete fBanner;
+		delete fLogo;
+	}
+
+	virtual void AttachedToWindow()
+	{
+		SetViewColor(221, 221, 221);
 	}
 
 	virtual void Draw(BRect updateRect)
 	{
-		// Platinum background #EEEEEE
-		SetHighColor(238, 238, 238);
-		FillRect(Bounds());
+		(void)updateRect;
+		BRect b = Bounds();
 
-		// 1. Banner at top: 0 to 90px height
-		BRect bannerRect(0, 0, Bounds().Width(), 90);
-		SetHighColor(10, 20, 40); // Dark blue / black background
-		FillRect(bannerRect);
+		// Platinum body
+		SetHighColor(221, 221, 221);
+		FillRect(b);
 
-		// Draw logo on banner if available, otherwise draw colored brand bars
-		if (fBannerBitmap != NULL) {
-			BRect src(fBannerBitmap->Bounds());
-			BRect dst(15, 10, 75, 80);
-			DrawBitmap(fBannerBitmap, src, dst);
+		// Banner: photo from the wallpaper, or black if the file is missing.
+		BRect banner(0, 0, b.Width(), kBannerHeight);
+		if (fBanner != NULL) {
+			DrawBitmap(fBanner, fBanner->Bounds(), banner);
 		} else {
-			// Draw simple multi-colored Vantra brand bars as fallback
-			float x = 15;
-			float colors[6][3] = {
-				{119, 188, 31},  // Green
-				{246, 208, 0},   // Yellow
-				{243, 131, 27},  // Orange
-				{225, 50, 34},   // Red
-				{140, 45, 140},  // Purple
-				{30, 136, 199}   // Blue
-			};
-			for (int i = 0; i < 6; i++) {
-				SetHighColor(colors[i][0], colors[i][1], colors[i][2]);
-				FillRect(BRect(x + i * 9, 15, x + i * 9 + 7, 75));
-			}
+			SetHighColor(8, 12, 24);
+			FillRect(banner);
 		}
 
-		// Banner title "Vantra"
+		// Name in the banner, in a serif face to match the classic look.
+		BFont big(be_bold_font);
+		big.SetSize(34);
+		SetFont(&big);
 		SetHighColor(255, 255, 255);
-		BFont font;
-		GetFont(&font);
-		font.SetSize(32);
-		font.SetFace(B_BOLD_FACE);
-		SetFont(&font);
-		DrawString("Vantra", BPoint(110, 58));
+		SetLowColor(0, 0, 0);
+		DrawString("Vantra", BPoint(140, 78));
 
-		// Reset font for text
-		font.SetSize(12);
-		font.SetFace(B_REGULAR_FACE);
-		SetFont(&font);
-
-		// 2. Version and attribution strings
-		SetHighColor(0, 0, 0);
-		DrawString("Vantra 0.1", BPoint(120, 120));
-		
-		// Attribution (MIT)
-		SetHighColor(60, 60, 60);
-		DrawString("Based on Haiku (MIT).", BPoint(120, 140));
-
-		// 3. Memory stats via system_info()
-		system_info info;
-		if (get_system_info(&info) == B_OK) {
-			char buf[256];
-			
-			// Built-in Memory (physical memory in MB or GB)
-			double physMB = (double)info.max_pages * B_PAGE_SIZE / (1024.0 * 1024.0);
-			snprintf(buf, sizeof(buf), "Built-in Memory:        %.0f MB", physMB);
-			DrawString(buf, BPoint(40, 185));
-
-			// Virtual Memory: Off
-			DrawString("Virtual Memory:         Off", BPoint(40, 205));
-
-			// Largest Unused Block (approximate or 0 if no exact chunk info)
-			DrawString("Largest Unused Block:   0 MB", BPoint(40, 225));
-		} else {
-			DrawString("Built-in Memory:        Unknown", BPoint(40, 185));
-			DrawString("Virtual Memory:         Off", BPoint(40, 205));
-			DrawString("Largest Unused Block:   0 MB", BPoint(40, 225));
+		// Monochrome mark at the right end of the banner.
+		if (fLogo != NULL) {
+			BRect dst(b.Width() - 84, 14, b.Width() - 24, 14 + 66);
+			DrawBitmap(fLogo, fLogo->Bounds(), dst);
 		}
 
-		// 4. Copyright bottom string
-		SetHighColor(80, 80, 80);
-		font.SetSize(11);
-		SetFont(&font);
-		DrawString("© Vantra Project — копирайт уточняется", BPoint(40, 320));
+		// Version and attribution.
+		BFont normal(be_plain_font);
+		normal.SetSize(12);
+		SetFont(&normal);
+		SetHighColor(0, 0, 0);
+		DrawString("Vantra 0.1", BPoint(140, 150));
+		DrawString("Based on Haiku (MIT)", BPoint(140, 166));
 
-		// Separator line above copyright
-		SetHighColor(180, 180, 180);
-		StrokeLine(BPoint(30, 295), BPoint(Bounds().Width() - 30, 295));
+		// Memory figures.
+		char line[64];
+		float y = 206;
+		snprintf(line, sizeof(line), "Built-in Memory:\t%.0f MB", fMemoryMB);
+		DrawString("Built-in Memory:", BPoint(40, y));
+		snprintf(line, sizeof(line), "%.0f MB", fMemoryMB);
+		DrawString(line, BPoint(190, y));
+
+		y += 18;
+		DrawString("Virtual Memory:", BPoint(40, y));
+		DrawString("Off", BPoint(190, y));
+
+		y += 18;
+		DrawString("Free Memory:", BPoint(40, y));
+		snprintf(line, sizeof(line), "%.0f MB", fFreeMB);
+		DrawString(line, BPoint(190, y));
+
+		// Divider and footer.
+		SetHighColor(128, 128, 128);
+		StrokeLine(BPoint(20, b.bottom - 44), BPoint(b.right - 20, b.bottom - 44));
+		SetHighColor(96, 96, 96);
+		DrawString("\u00a9 Vantra Project \u2014 копирайт уточняется",
+			BPoint(40, b.bottom - 22));
 	}
 
 private:
-	BBitmap* fBannerBitmap;
+	BBitmap* fBanner;
+	BBitmap* fLogo;
+	double fMemoryMB = 0;
+	double fFreeMB = 0;
 };
+
 
 class AboutWindow : public BWindow {
 public:
 	AboutWindow()
-		: BWindow(BRect(120, 120, 120 + 480, 120 + 360), "About Vantra",
+		: BWindow(BRect(100, 100, 100 + kWidth, 100 + kHeight), "About Vantra",
 			B_TITLED_WINDOW, B_NOT_RESIZABLE | B_NOT_ZOOMABLE)
 	{
-		AboutView* view = new AboutView(Bounds());
-		AddChild(view);
+		AddChild(new AboutView(Bounds()));
 	}
 
 	virtual bool QuitRequested()
@@ -143,15 +143,21 @@ public:
 	}
 };
 
+
 class AboutApp : public BApplication {
 public:
 	AboutApp()
 		: BApplication("application/x-vnd.Vantra-About")
 	{
+	}
+
+	virtual void ReadyToRun()
+	{
 		AboutWindow* window = new AboutWindow();
 		window->Show();
 	}
 };
+
 
 int
 main()
