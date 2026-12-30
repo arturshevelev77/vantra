@@ -95,15 +95,50 @@ libbe, если решим вендорить kits Haiku; они всё равн
 `headers/private/system/syscalls.h` или подсистему `generic_syscall`, а затем
 регистрируем новый вызов или подсистему через задачу в `TODO.md`.
 
-## Данные для About (T-046)
+## Данные для About и меню (T-046)
 
-- Память и общая информация о системе: `_user_get_system_info()` в
-  `kernel/system_info.cpp` (строка ~578), пользовательский вызов
-  `system_info()`. Поля для About: физическая память, свободный блок.
-- Список программ (team) и их память: `fill_team_info()` в
-  `kernel/team.cpp` (строка ~2692), наружу через `get_next_team_info()`.
-  Для полосы занятости нужны имя и занятая память; занятую память по
-  команде уточнить через `get_team_usage_info()` (проверить наличие в ABI).
-- Вывод: отдельного системного вызова в ядро добавлять не нужно, всё
-  есть. Отметка Claude: T-046 выполнена проверкой, код About берёт
-  данные из этих вызовов.
+Проверено по коду ядра (`kernel/`) и заголовкам Haiku (`headers/os/kernel/OS.h`).
+Всё ниже доступно через публичный ABI, отдельный системный вызов не нужен.
+
+### Память системы
+
+- `get_system_info()` → `_user_get_system_info()` в `kernel/system_info.cpp:578`.
+- Поля: `max_pages`, `used_pages`, `cached_pages`, `free_memory`, `needed_memory`.
+  Размер страницы: `B_PAGE_SIZE`.
+- `used_pages` и `cached_pages` считаются в `kernel/vm/vm_page.cpp` (около строк
+  3280–3286) так, что `used_pages + cached_pages <= max_pages`. Значит
+  `max_pages - used_pages` включает кэш. Текущий About (`vantra/about/AboutApp.cpp`)
+  считает «свободно» именно так. Если нужна память без кэша, брать `free_memory`.
+  Как считается `free_memory`, не проверял.
+
+### Список программ (team)
+
+- `get_next_team_info()` → `_get_next_team_info` → `fill_team_info()` в
+  `kernel/team.cpp:2692`.
+- Заполняются: `team`, `thread_count`, `image_count`, `uid`, `gid`, `args`,
+  `real_uid`, `real_gid`, `group_id`, `session_id`, `parent`, `name`, `start_time`.
+- Не заполняются: `area_count` (строка `kernel/team.cpp:2709` закомментирована).
+  Не использовать. Поле `argc` всегда равно 1 (`kernel/team.cpp`, рядом с `args`).
+
+### Память одной программы
+
+- В `team_info` её нет. Нужно пройти области команды:
+  `get_next_area_info(team, &cookie, &info)` → `_get_next_area_info` в
+  `kernel/vm/vm.cpp:5588`.
+- Поле `area_info.ram_size` (байты, заполняется в `kernel/vm/vm.cpp:4667`).
+  Сумма `ram_size` по областям команды даёт занятую память.
+- Оговорка: общая область учитывается в каждой команде, которая её использует,
+  поэтому сумма по командам может быть больше физической памяти.
+
+### CPU-время
+
+- `get_team_usage_info(team, B_TEAM_USAGE_SELF, &info)` → `user_time`, `kernel_time`
+  (`kernel/team.cpp`, `common_get_team_usage_info` и `_get_team_usage_info`).
+- При `B_CHECK_PERMISSION` доступ только владельцу команды или root.
+
+### Итог
+
+- Память системы и список программ есть в ABI. Для полосы занятости в About
+  нужны имя (`name`) и память (сумма `ram_size`).
+- Прежняя версия этого раздела утверждала, что память команды есть в `team_info`
+  и `get_team_usage_info`. Это неверно: там только имя, uid и CPU-время.
