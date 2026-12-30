@@ -2,3 +2,4 @@ SubDir HAIKU_TOP vantra ;
 
 SubInclude HAIKU_TOP vantra brand ;
 SubInclude HAIKU_TOP vantra shell ;
+SubInclude HAIKU_TOP vantra about ;

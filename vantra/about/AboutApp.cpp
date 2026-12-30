@@ -22,11 +22,11 @@ public:
 		  fBannerBitmap(NULL)
 	{
 		// Try loading logo.png from standard directory or relative path if possible
-		// E.g., /boot/system/non-packaged/data/vantra/brand/logo.png or similar
+		// E.g., /boot/system/non-packaged/data/vantra/logo.png or similar
 		// BTranslationUtils::GetBitmap("image/png", "logo.png")
-		fBannerBitmap = BTranslationUtils::GetBitmap(B_TRANSLATOR_BITMAP, "/boot/system/non-packaged/data/vantra/brand/logo.png");
+		fBannerBitmap = BTranslationUtils::GetBitmap(B_TRANSLATOR_BITMAP, "/boot/system/non-packaged/data/vantra/logo.png");
 		if (fBannerBitmap == NULL) {
-			fBannerBitmap = BTranslationUtils::GetBitmap("/boot/home/config/non-packaged/data/vantra/brand/logo.png");
+			fBannerBitmap = BTranslationUtils::GetBitmap("/boot/home/config/non-packaged/data/vantra/logo.png");
 		}
 	}
 
