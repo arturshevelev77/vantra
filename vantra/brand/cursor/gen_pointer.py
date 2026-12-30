@@ -1,30 +1,60 @@
 #!/usr/bin/env python3
 """Generate the Vantra default pointer as an HVIF (Haiku Vector Icon) blob.
 
-Format follows src/libs/icon/flat_icon/FlatIconImporter.cpp in Haiku:
-  'ficn' magic, styles, paths, shapes. Only solid RGB styles and
-  NO_CURVES paths are used. Coordinates use read_coord (1 or 2 bytes).
+The arrow is the classic Mac OS arrow: a 16x16 pixel grid, black outline
+('X') and white fill ('W'). Each grid pixel becomes one rectangle path in
+Haiku's 32-unit cursor space (2 units per pixel), which the app_server
+renders into 22 px. Format follows src/libs/icon/flat_icon/FlatIconImporter.cpp:
+'ncif' magic, styles, paths, shapes. Only solid RGB styles and NO_CURVES
+closed paths are used.
 
 Output: vantra-pointer.hvif (binary) and vantra-pointer.inc (C array text).
-Style: classic Mac OS 8-like arrow, white fill, black outline. Own geometry.
 """
-import os, sys
+import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-# Design units are in Haiku's 32-unit cursor space (rendered into 22 px),
-# so the arrow is scaled by 32/22 to fill the cursor box.
-K = 32.0 / 22.0 * 0.95
-_OUTER = [(0, 0), (0, 17), (4, 13), (7, 20), (10, 19), (7, 12), (12, 12)]
-_INNER = [(1.8, 3.2), (1.8, 13.2), (4.8, 10.8), (7.4, 16.6), (8.4, 16.1),
-          (5.8, 10.6), (9.6, 10.6)]
-OUTER = [(round(x * K * 2) / 2, round(y * K * 2) / 2) for x, y in _OUTER]
-INNER = [(round(x * K * 2) / 2, round(y * K * 2) / 2) for x, y in _INNER]
+# 16x16 classic arrow. X = black outline, W = white fill, . = transparent.
+ARROW = [
+    "X...............",
+    "XX..............",
+    "XWX.............",
+    "XWWX............",
+    "XWWWX...........",
+    "XWWWWX..........",
+    "XWWWWWX.........",
+    "XWWWWWWX........",
+    "XWWWWWWWX.......",
+    "XWWWWWWWWX......",
+    "XWWWWWWWWWX.....",
+    "XWWWWWXXXXXX....",
+    "XWWXWWX.........",
+    "XWX.XWWX........",
+    "XX..XWWX........",
+    "X....XWWX.......",
+]
 
+UNITS_PER_PIXEL = 2          # 16 px grid -> 32 cursor units
+STYLE_TYPE_SOLID_COLOR_NO_ALPHA = 3
 PATH_FLAG_CLOSED = 2
 PATH_FLAG_NO_CURVES = 8
 SHAPE_TYPE_PATH_SOURCE = 10
-STYLE_TYPE_SOLID_COLOR_NO_ALPHA = 3
+
+
+def runs(kind):
+    """Horizontal runs of pixels of one kind, as (x, y, length)."""
+    out = []
+    for y, row in enumerate(ARROW):
+        x = 0
+        while x < len(row):
+            if row[x] == kind:
+                start = x
+                while x < len(row) and row[x] == kind:
+                    x += 1
+                out.append((start, y, x - start))
+            else:
+                x += 1
+    return out
 
 
 def write_coord(out, c):
@@ -37,29 +67,44 @@ def write_coord(out, c):
     out.append(v & 0xFF)
 
 
+def rect_path(out_paths, x, y, w, h):
+    u = UNITS_PER_PIXEL
+    x0, y0 = x * u, y * u
+    x1, y1 = (x + w) * u, (y + h) * u
+    out_paths.append([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
+
+
 def build():
-    b = bytearray(b"ncif")  # little-endian uint32 of FLAT_ICON_MAGIC
-    # styles: black outline, white fill
-    b.append(2)
+    black_paths, white_paths = [], []
+    for x, y, n in runs("X"):
+        rect_path(black_paths, x, y, n, 1)
+    for x, y, n in runs("W"):
+        rect_path(white_paths, x, y, n, 1)
+    paths = black_paths + white_paths
+
+    b = bytearray(b"ncif")                 # little-endian uint32 of FLAT_ICON_MAGIC
+    b.append(2)                            # styles: black, white
     for r, g, bl in ((0, 0, 0), (255, 255, 255)):
         b.append(STYLE_TYPE_SOLID_COLOR_NO_ALPHA)
         b += bytes((r, g, bl))
-    # paths
-    b.append(2)
-    for poly in (OUTER, INNER):
+
+    b.append(len(paths))                   # paths
+    for poly in paths:
         b.append(PATH_FLAG_CLOSED | PATH_FLAG_NO_CURVES)
         b.append(len(poly))
         for x, y in poly:
             write_coord(b, x)
             write_coord(b, y)
-    # shapes: outline (style 0, path 0), fill (style 1, path 1)
-    b.append(2)
-    for style, path in ((0, 0), (1, 1)):
+
+    b.append(2)                            # shapes: outline, fill
+    for style, first, count in ((0, 0, len(black_paths)),
+                                (1, len(black_paths), len(white_paths))):
         b.append(SHAPE_TYPE_PATH_SOURCE)
         b.append(style)
-        b.append(1)
-        b.append(path)
-        b.append(0)  # shape flags: no transform
+        b.append(count)
+        for i in range(first, first + count):
+            b.append(i)
+        b.append(0)                        # shape flags: no transform
     return bytes(b)
 
 
@@ -72,9 +117,11 @@ def as_c_array(data, name):
 
 
 if __name__ == "__main__":
+    for row in ARROW:
+        assert len(row) == 16, row
     data = build()
     with open(os.path.join(HERE, "vantra-pointer.hvif"), "wb") as f:
         f.write(data)
     with open(os.path.join(HERE, "vantra-pointer.inc"), "w") as f:
         f.write(as_c_array(data, "kCursorSystemDefault"))
-    print("bytes:", len(data))
+    print("bytes:", len(data), "black runs:", len(runs("X")), "white runs:", len(runs("W")))
