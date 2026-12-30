@@ -72,7 +72,7 @@ if [ $BOOT -eq 1 ]; then
     -drive if=pflash,format=raw,file="$VARS" \
     -serial file:"$BUILD_DIR/check-serial.log" -display none \
     -cdrom "$ISO" -monitor unix:"$SOCK",server,nowait >/dev/null 2>&1
-  WAIT=${BOOT_WAIT:-120}
+  WAIT=${BOOT_WAIT:-360}  # первая загрузка Haiku ставит пакеты несколько минут
   sleep "$WAIT"
   python3 - "$SOCK" "$SHOT.ppm" <<'PY'
 import socket, sys, time
