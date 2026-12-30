@@ -1,0 +1,7 @@
+SubDir HAIKU_TOP vantra brand ;
+
+# Логотип Vantra в системе: файлы попадают в
+# /boot/system/non-packaged/data/vantra/ и доступны приложениям
+# (About, меню). Растры для иконок и баннеров, SVG — исходник.
+AddFilesToHaikuImage system non-packaged data vantra
+	: logo.svg logo.png logo-32.png ;
