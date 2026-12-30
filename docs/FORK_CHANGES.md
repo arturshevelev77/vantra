@@ -26,3 +26,21 @@
 - Применяется: `scripts/patch_haiku_launch.py <haiku>/data/launch/user`.
 - Курсор по умолчанию: масштаб геометрии под 32-единичное пространство
   Haiku (видимый размер ~22 px), см. `vantra/brand/cursor/gen_pointer.py`.
+
+## Декоратор окон: MacDecorator по умолчанию (T-055)
+
+- Файлы в дереве Haiku (сборочная копия, не этот репозиторий):
+  `build/jam/packages/HaikuExtras`, `src/servers/app/decorator/DecorManager.cpp`.
+- Что меняем:
+  1. `HaikuExtras` — аддон `MacDecorator` добавлен в пакет `haiku_extras`
+     (Haiku не ставил его в образ: комментарий про stack-and-tile устарел,
+     аддон уже сидит на `SATDecorator`; `WinDecorator` по-прежнему вне образа).
+  2. `DecorManager.cpp` — в конструкторе, если настройка декоратора не
+     сохранена, вместо встроенного `Default` (SATDecorator) загружается
+     `/boot/system/add-ons/decorators/MacDecorator`.
+- Зачем: окна Vantra должны выглядеть как в Mac OS 8.1 — полосатый заголовок,
+  квадратные кнопки close/minimize/zoom, чёрная рамка. Это штатный декоратор
+  Haiku «resembling Mac OS 8 and 9», свои код отрисовки не пишем.
+- Как применяется: `scripts/patch_haiku_mac_decorator.py <haiku-src>`.
+  Идемпотентен; запускать перед сборкой образа.
+- Ядро (`kernel/`) не затронуто.
