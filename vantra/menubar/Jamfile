@@ -2,6 +2,6 @@ SubDir HAIKU_TOP vantra menubar ;
 
 Application vantra-menubar :
 	MenuBarApp.cpp
-	: be translation ;
+	: be ;
 
 AddFilesToHaikuImage system non-packaged bin : vantra-menubar ;

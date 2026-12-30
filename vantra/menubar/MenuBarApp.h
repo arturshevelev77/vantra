@@ -1,14 +1,11 @@
+/*
+ * Copyright 2026 Vantra Project. All rights reserved.
+ * Distributed under the terms of the MIT license.
+ */
+
 #ifndef MENUBAR_APP_H
 #define MENUBAR_APP_H
 
-#include <Application.h>
-#include <Window.h>
-#include <View.h>
-#include <MenuBar.h>
-#include <Menu.h>
-#include <MenuItem.h>
-#include <StringView.h>
-#include <MessageRunner.h>
-#include <Screen.h>
+// The menu bar is implemented in MenuBarApp.cpp.
 
-#endif // MENUBAR_APP_H
+#endif
